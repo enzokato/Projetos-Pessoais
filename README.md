@@ -1,63 +1,76 @@
-# 📈 Analisador de Ações da B3
+# 💰 Simulador de Renda Fixa
 
-Ferramenta em Python que baixa o histórico de preços de ações e calcula as principais **métricas de risco e retorno** usadas no mercado financeiro, gerando uma tabela comparativa e gráficos.
+Simulador em Python que compara quanto você teria em **CDB, LCI/LCA, Tesouro Selic e Poupança**, com aportes mensais e **descontando IR e IOF** como no mundo real.
 
-## Funcionalidades
+## Destaques
 
-| Métrica | O que mostra |
+- **Cada aporte é tributado separadamente** (sistema de lotes), seguindo a tabela regressiva do IR — do jeito que as corretoras calculam.
+- **IOF regressivo** para resgates em menos de 30 dias.
+- **Regra da poupança**: 0,5% a.m. com Selic acima de 8,5% a.a., ou 70% da Selic caso contrário.
+- **Taxa de custódia** do Tesouro Direto configurável.
+- Calcula **quanto um CDB precisa pagar para empatar com uma LCI/LCA** isenta no mesmo prazo.
+- Exporta CSV e gráficos.
+
+### Tabela de IR usada
+
+| Prazo da aplicação | Alíquota |
 |---|---|
-| **Retorno total / anualizado (CAGR)** | Quanto o ativo rendeu no período e por ano |
-| **Volatilidade anualizada** | O quanto o preço oscila (risco) |
-| **Índice de Sharpe** | Retorno acima da taxa livre de risco (Selic/CDI) por unidade de risco |
-| **Drawdown máximo** | A maior queda do pico ao fundo |
-| **VaR 95% (1 dia)** | Perda diária que só é superada em 5% dos dias |
-| **Beta** | Sensibilidade do ativo em relação ao Ibovespa |
-| **Médias móveis (20/50)** | Tendência de alta ou baixa |
+| Até 180 dias | 22,5% |
+| 181 a 360 dias | 20% |
+| 361 a 720 dias | 17,5% |
+| Acima de 720 dias | 15% |
 
-Gráficos gerados: evolução de R$ 100 investidos, drawdown, matriz de correlação e médias móveis do ativo com melhor Sharpe.
+LCI, LCA e Poupança são isentas de IR para pessoa física.
 
 ## Como usar
 
 ```bash
-git clone https://github.com/SEU-USUARIO/analisador-acoes.git
-cd analisador-acoes
+git clone https://github.com/SEU-USUARIO/simulador-renda-fixa.git
+cd simulador-renda-fixa
 python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
 ```bash
-# Ações padrão (PETR4, VALE3, ITUB4, WEGE3) comparadas ao Ibovespa
+# Padrão: R$ 10.000 iniciais + R$ 1.000/mês por 24 meses
 python main.py
 
-# Escolhendo ativos, período e taxa livre de risco
-python main.py BBAS3.SA MGLU3.SA BBDC4.SA --inicio 2021-01-01 --selic 0.15
-
-# Sem internet: dados simulados
-python main.py --demo
+# Personalizado: CDB a 110% do CDI, LCI a 92%, CDI de 15% a.a., 36 meses
+python main.py --inicial 5000 --aporte 500 --meses 36 --cdi 0.15 --cdb 1.10 --lci 0.92
 ```
 
-Os resultados (`metricas.csv` e os gráficos `.png`) ficam na pasta `resultados/`.
+> ⚠️ Atualize `--cdi` para a taxa vigente — o valor padrão é apenas um exemplo.
 
 ### Exemplo de saída
 
 ```
-          Retorno total Retorno a.a. Volatilidade a.a. Sharpe Drawdown máx. VaR 95% (1 dia)  Beta
-WEGE3.SA        ...
+ Produto                    Investido     Impostos         Líquido   Rentab.
+ LCI/LCA 90% do CDI      R$ 33.000,00      R$ 0,00    R$ 39.009,28    18.21%
+ CDB 100% do CDI         R$ 33.000,00  R$ 1.203,65    R$ 38.503,32    16.68%
+ Tesouro Selic           R$ 33.000,00  R$ 1.184,34    R$ 38.414,83    16.41%
+ Poupança                R$ 33.000,00      R$ 0,00    R$ 35.703,55     8.19%
+------------------------------------------------------------------------------
+ Melhor opção: LCI/LCA 90% do CDI — R$ 3.305,73 a mais que Poupança.
+ Para empatar com a LCI/LCA de 90% do CDI neste prazo, um CDB precisaria pagar ~109.1% do CDI.
 ```
 
 ## Estrutura
 
 ```
-analisador-acoes/
-├── analisador/
-│   ├── dados.py       # download (yfinance) e dados simulados
-│   ├── metricas.py    # cálculos de risco e retorno
-│   └── graficos.py    # geração dos gráficos
-├── tests/             # testes automatizados (pytest)
-├── main.py            # interface de linha de comando
+simulador-renda-fixa/
+├── simulador/
+│   ├── impostos.py       # tabelas de IR e IOF
+│   ├── investimentos.py  # produtos e simulação mês a mês
+│   └── graficos.py       # gráficos de evolução e comparação
+├── tests/                # 17 testes automatizados (pytest)
+├── main.py               # interface de linha de comando
 └── requirements.txt
 ```
+
+## Simplificações
+
+Para manter o projeto didático: taxas constantes no período, 1 mês = 30 dias corridos, CDI = Selic e TR = 0.
 
 ## Testes
 
@@ -67,8 +80,8 @@ python -m pytest -v
 
 ## Tecnologias
 
-Python · pandas · NumPy · Matplotlib · yfinance · pytest
+Python · pandas · Matplotlib · pytest
 
 ## Aviso
 
-Projeto educacional. Não é recomendação de investimento. Desempenho passado não garante resultados futuros.
+Projeto educacional. Não é recomendação de investimento.
